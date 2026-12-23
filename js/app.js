@@ -86,11 +86,14 @@
       return entry;
     }) : [];
 
+    // 默认偏好：经典牌面 + 浅色背景；旧版未记录 prefsV 的存档一次性迁移到新默认
+    const legacyPrefs = raw.prefsV !== 2;
     return {
       sound: raw.sound !== false,
       jqk: E.normalizeJqk(raw.jqk),
-      face: raw.face === 'classic' ? 'classic' : 'minimal',
-      theme: raw.theme === 'light' ? 'light' : 'dark',
+      face: legacyPrefs ? 'classic' : (raw.face === 'minimal' ? 'minimal' : 'classic'),
+      theme: legacyPrefs ? 'light' : (raw.theme === 'dark' ? 'dark' : 'light'),
+      prefsV: 2,
       best: { standard: loadBest(raw, 'standard'), ten: loadBest(raw, 'ten') },
       totalSolved: totalSolved,
       maxStreak: validCount(raw.maxStreak),
@@ -720,11 +723,11 @@
     '<div class="setting-group">' +
       '<div class="setting-label">牌面</div>' +
       '<div class="setting-options" role="group" aria-label="牌面风格">' +
-        '<button class="setting-card" type="button" data-face="minimal" aria-pressed="true">' +
+        '<button class="setting-card" type="button" data-face="minimal" aria-pressed="false">' +
           '<span class="style-preview style-preview--minimal" aria-hidden="true"><span class="sp-suit">♠</span><span class="sp-rank">7</span></span>' +
           '<span class="setting-name">简约</span>' +
         '</button>' +
-        '<button class="setting-card" type="button" data-face="classic" aria-pressed="false">' +
+        '<button class="setting-card" type="button" data-face="classic" aria-pressed="true">' +
           '<span class="style-preview style-preview--classic" aria-hidden="true">' +
             '<span class="sp-corner sp-corner--tl"><span class="sp-crank">7</span><span class="sp-csuit">♠</span></span>' +
             '<span class="sp-center">' + previewPipsHTML() + '</span>' +
