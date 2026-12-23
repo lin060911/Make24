@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0f14">
+  <meta name="description" content="算 24 点 —— 四张扑克牌，用加、减、乘、除凑出 24。精确分数运算、每题保证有解。">
+  <title>算 24 点</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23ff8b96'/%3E%3Cstop offset='1' stop-color='%23f03e52'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='17' fill='url(%23g)'/%3E%3Ctext x='32' y='44' font-size='33' font-weight='900' text-anchor='middle' fill='%23ffffff' font-family='Arial, sans-serif'%3E24%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="dark">
+  <!-- 背景装饰 -->
+  <div class="bg-decor" aria-hidden="true">
+    <span class="decor-suit decor-suit--1">♠</span>
+    <span class="decor-suit decor-suit--2">♥</span>
+    <span class="decor-suit decor-suit--3">♣</span>
+    <span class="decor-suit decor-suit--4">♦</span>
+    <span class="decor-24">24</span>
+  </div>
+
+  <div class="app" id="app">
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="brand" aria-label="算 24 点">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="brand-suit">♠</span>
+          <span class="brand-num">24</span>
+        </div>
+        <div class="brand-text">
+          <h1>算 24 点</h1>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-btn" id="btnSettings" type="button" title="设置" aria-label="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.2 13.4a7.6 7.6 0 0 0 0-2.8l1.7-1.3-1.7-3-2 .7a7.6 7.6 0 0 0-2.4-1.4L14.4 3h-3.4l-.4 2.2A7.6 7.6 0 0 0 8.2 6.6l-2-.7-1.7 3 1.7 1.3a7.6 7.6 0 0 0 0 2.8l-1.7 1.3 1.7 3 2-.7a7.6 7.6 0 0 0 2.4 1.4l.4 2.2h3.4l.4-2.2a7.6 7.6 0 0 0 2.4-1.4l2 .7 1.7-3Z"/></svg>
+        </button>
+        <button class="icon-btn" id="btnRules" type="button" title="玩法规则" aria-label="玩法规则">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.7"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.4 2.2c-.7.4-1.1.9-1.1 1.7"/><circle cx="12" cy="16.7" r=".9" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="icon-btn" id="btnSound" type="button" title="音效开关 (M)" aria-label="音效开关" aria-pressed="true"></button>
+      </div>
+    </header>
+
+    <!-- 游戏区 + 右侧历史抽屉 -->
+    <div class="stage" id="stage">
+      <div class="game-col">
+        <!-- 主面板 -->
+        <main class="game-shell" id="gameShell">
+          <!-- 用时（居中） -->
+          <div class="timer-bar" role="timer" aria-label="本题用时">
+            <span class="timer-label">用时</span>
+            <strong class="timer-value" id="timerValue">0s</strong>
+          </div>
+
+          <!-- 牌桌 -->
+          <section class="table" id="table" aria-label="牌桌">
+            <div class="table-felt" aria-hidden="true"></div>
+            <div class="deck-stack" id="deckStack" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="cards-layer" id="cardsLayer"></div>
+            <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+          </section>
+
+          <!-- 运算区 -->
+          <section class="workbench" aria-label="运算区">
+            <div class="formula" id="formula" aria-live="polite"></div>
+
+            <div class="ops" id="ops" role="group" aria-label="选择运算符">
+              <button class="op-btn" type="button" data-op="+" title="加法 (键盘+ 或 =)" aria-label="加法" aria-pressed="false">+</button>
+              <button class="op-btn" type="button" data-op="-" title="减法 (键盘-)" aria-label="减法" aria-pressed="false">−</button>
+              <button class="op-btn" type="button" data-op="×" title="乘法 (键盘× 或 *)" aria-label="乘法" aria-pressed="false">×</button>
+              <button class="op-btn" type="button" data-op="÷" title="除法 (键盘÷ 或 /)" aria-label="除法" aria-pressed="false">÷</button>
+            </div>
+
+            <div class="actions">
+              <div class="action-left">
+                <button class="action-btn" id="btnHint" type="button" title="提示下一步 (H)，中断当前连对" aria-label="提示">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 18.2h5.6M10.2 21h3.6"/><path d="M12 3.2a6.3 6.3 0 0 0-3.7 11.4c.6.5 1 1.1 1 1.9v.4h5.4v-.4c0-.8.4-1.4 1-1.9A6.3 6.3 0 0 0 12 3.2Z"/></svg>
+                  <span>提示</span>
+                </button>
+                <button class="action-btn" id="btnAnswer" type="button" title="查看参考答案，中断当前连对" aria-label="答案">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.8 12s3.4-6.2 9.2-6.2S21.2 12 21.2 12s-3.4 6.2-9.2 6.2S2.8 12 2.8 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                  <span>答案</span>
+                </button>
+              </div>
+              <div class="action-right">
+                <button class="action-btn action-btn--undo" id="btnUndo" type="button" title="撤回上一步 (Z)" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 5.4 4 9.8l4.6 4.4"/><path d="M4.6 9.8h9.5a5.2 5.2 0 0 1 0 10.4H9.8"/></svg>
+                  <span>撤回</span>
+                </button>
+                <button class="action-btn action-btn--new" id="btnSkip" type="button" title="换一题 (N)">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h14.2l-3.3-3.3M19.5 16.5H5.3l3.3 3.3"/></svg>
+                  <span>换一题</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- 历史按钮：贴在游戏区域右边框右上侧 -->
+        <button class="history-tab" id="btnHistory" type="button" aria-expanded="false" aria-controls="historyPanel" aria-label="历史" title="查看历史">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8"/><path d="M3.6 3.8v3.4H7"/><path d="M12 7.5V12l3 1.8"/></svg>
+          <span class="history-tab-text">历史</span>
+        </button>
+      </div>
+
+      <div class="history-scrim" id="historyScrim" aria-hidden="true"></div>
+
+      <!-- 历史面板：展开时出现在游戏区域右边 -->
+      <aside class="history-panel" id="historyPanel" aria-label="历史" aria-hidden="true">
+        <div class="history-head">
+          <div>
+            <h2 class="history-title">历史</h2>
+            <p class="history-sub">最近 50 道</p>
+          </div>
+          <button class="history-close" id="historyClose" type="button" aria-label="关闭历史" title="关闭">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+          </button>
+        </div>
+
+        <section class="history-chart" aria-label="用时折线">
+          <div class="history-chart-head">
+            <span class="history-chart-title">用时折线</span>
+            <span class="chart-meta" id="chartMeta"></span>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <canvas id="scoreChart" role="img" aria-label="最近解出题目用时折线"></canvas>
+            <p class="chart-empty" id="chartEmpty">解出一题后显示折线</p>
+            <div class="chart-tip" id="chartTip" aria-hidden="true"></div>
+          </div>
+        </section>
+
+        <section class="history-stats" aria-label="成绩摘要">
+          <div class="stat-tile">
+            <span class="stat-label">最佳</span>
+            <strong class="stat-value stat-value--best" id="statBest">—</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">累计完成</span>
+            <strong class="stat-value stat-value--total" id="statTotal">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">最高连续完成</span>
+            <strong class="stat-value stat-value--max" id="statMaxStreak">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label">当前连对</span>
+            <strong class="stat-value stat-value--streak" id="statStreak">0</strong>
+          </div>
+        </section>
+
+        <div class="history-list-wrap">
+          <div class="history-list-head">
+            <span>最近完成</span>
+            <span class="history-list-hint">点题目看解法</span>
+          </div>
+          <ol class="history-list" id="historyList"></ol>
+          <p class="history-empty" id="historyEmpty">还没有完成记录</p>
+        </div>
+      </aside>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="foot">
+      <div class="mobile-tip">点牌 → 运算符 → 点牌</div>
+      <div class="foot-note">算 24 点 · Make 24 · © L1Nzy 2026<br>lin060911@qq.com</div>
+    </footer>
+  </div>
+
+  <!-- 轻提示 -->
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- 弹窗 -->
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-x" id="modalClose" type="button" aria-label="关闭弹窗">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+      </button>
+      <div class="modal-content" id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="js/engine.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
