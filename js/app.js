@@ -92,7 +92,7 @@
       sound: raw.sound !== false,
       jqk: E.normalizeJqk(raw.jqk),
       face: legacyPrefs ? 'classic' : (raw.face === 'minimal' ? 'minimal' : 'classic'),
-      theme: legacyPrefs ? 'light' : (raw.theme === 'dark' ? 'dark' : 'light'),
+      theme: legacyPrefs ? 'light' : normalizeTheme(raw.theme),
       prefsV: 2,
       best: { standard: loadBest(raw, 'standard'), ten: loadBest(raw, 'ten') },
       totalSolved: totalSolved,
@@ -277,11 +277,15 @@
   };
 
   function centerHTML(c) {
-    // J / Q / K：只放一个大字母
+    // J / Q / K：经典牌面用英式宫廷人物立绘（双头对称）；脚本缺失时退回大字母
     if (c.rank >= 11) {
+      const art = window.CourtArt24;
+      const markup = art && art.svg(c.suit, c.rank);
+      if (markup) return markup;
       return '<span class="court"><span class="court-letter">' + c.label + '</span></span>';
     }
     if (c.rank === 1) {
+      if (c.suit === 'spade') return '<span class="pips pips--ace-art">' + spadeAceArt() + '</span>';
       return '<span class="pips"><span class="pip pip--ace">' + c.glyph + '</span></span>';
     }
     const pos = PIP_LAYOUT[c.rank] || [];
@@ -291,6 +295,69 @@
         '" style="left:' + pos[i][0] + '%;top:' + pos[i][1] + '%">' + c.glyph + '</span>';
     }
     return html + '</span>';
+  }
+
+  /* 黑桃 A 的繁复花饰：双线椭圆框 + 上下冠饰 + 主黑桃（带内雕线）+ 两侧卷草 + 四角星芒 + 底部缎带结 */
+  function spadeAceArt() {
+    const SPADE = 'M50 2 C46 20 8 36 8 60 C8 76 20 86 33 86 C41 86 47 81 50 74 C50 82 45 91 37 97 L63 97 C55 91 50 82 50 74 C53 81 59 86 67 86 C80 86 92 76 92 60 C92 36 54 20 50 2 Z';
+    // 单侧卷草（左侧），右侧由镜像得到
+    const vine =
+      '<path d="M24 63 C18.5 70 17.5 80 20.5 88 C21.8 92 25 94 28 92.6" stroke-width="1.5"/>' +
+      '<path d="M20.5 88 C17 93 19 98.5 23.5 98.5 C27 98.5 28.4 95 26.2 92.6" stroke-width="1.3"/>' +
+      '<path d="M21.6 75 C19.2 71.6 20.4 67.6 24.2 65.4 C25.4 69 24.4 72.6 21.6 75 Z" fill="currentColor" stroke="none"/>' +
+      '<circle cx="23.4" cy="59.2" r="1.5" fill="currentColor" stroke="none"/>' +
+      '<circle cx="17.6" cy="66.4" r="1.1" fill="currentColor" stroke="none"/>' +
+      '<circle cx="30.4" cy="99.6" r="1.2" fill="currentColor" stroke="none"/>';
+    // 四角星芒
+    function twinkle(x, y, s) {
+      return '<path d="M' + x + ' ' + (y - s) + ' Q' + x + ' ' + y + ' ' + (x + s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y + s) +
+        ' Q' + x + ' ' + y + ' ' + (x - s) + ' ' + y + ' Q' + x + ' ' + y + ' ' + x + ' ' + (y - s) + ' Z" fill="currentColor" stroke="none"/>';
+    }
+    // 顶部小冠饰：居中三瓣 + 两侧小花苞
+    function crest() {
+      return '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M65 13.6 C68.2 17.6 68.2 22.6 65 27 C61.8 22.6 61.8 17.6 65 13.6 Z" fill="currentColor" stroke="none"/>' +
+        '<path d="M56.8 19.4 C60 19.2 62.2 21.2 63 25 C59.4 24.6 56.8 22.6 56.8 19.4 Z" fill="currentColor" stroke="none"/>' +
+        '<path d="M73.2 19.4 C70 19.2 67.8 21.2 67 25 C70.6 24.6 73.2 22.6 73.2 19.4 Z" fill="currentColor" stroke="none"/>' +
+        '<circle cx="50.8" cy="25.4" r="1.4" fill="currentColor" stroke="none"/>' +
+        '<circle cx="79.2" cy="25.4" r="1.4" fill="currentColor" stroke="none"/>' +
+        '<path d="M65 29.6 l1.5 2.4 -1.5 2.4 -1.5 -2.4 Z" fill="currentColor" stroke="none"/>' +
+        '<circle cx="59.4" cy="31.2" r="1.05" fill="currentColor" stroke="none"/>' +
+        '<circle cx="70.6" cy="31.2" r="1.05" fill="currentColor" stroke="none"/>' +
+        '</g>';
+    }
+    // 底部缎带结
+    const bow =
+      '<path d="M65 130 C58.4 124.2 49 125.4 48.6 130.4 C48.4 135.6 58.6 137 65 130 Z" stroke-width="1.5"/>' +
+      '<path d="M65 130 C71.6 124.2 81 125.4 81.4 130.4 C81.6 135.6 71.4 137 65 130 Z" stroke-width="1.5"/>' +
+      '<path d="M62.4 131.8 L57.6 140.6 M67.6 131.8 L72.4 140.6" stroke-width="1.5"/>' +
+      '<circle cx="65" cy="130.4" r="2.6" fill="currentColor" stroke="none"/>' +
+      '<circle cx="44.6" cy="131" r="1.2" fill="currentColor" stroke="none"/>' +
+      '<circle cx="85.4" cy="131" r="1.2" fill="currentColor" stroke="none"/>';
+
+    return '<svg class="ace-art" viewBox="0 0 130 158" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">' +
+      // 双线椭圆外框
+      '<ellipse cx="65" cy="79" rx="56.5" ry="70.5" fill="none" stroke="currentColor" stroke-width="1.9"/>' +
+      '<ellipse cx="65" cy="79" rx="50.5" ry="64.5" fill="none" stroke="currentColor" stroke-width="0.9"/>' +
+      // 顶部冠饰
+      crest() +
+      // 两侧卷草（右为镜像）
+      '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' + vine +
+        '<g transform="translate(130 0) scale(-1 1)">' + vine + '</g>' +
+      '</g>' +
+      // 四角星芒
+      twinkle(34.2, 46, 3.4) + twinkle(95.8, 46, 3.4) +
+      twinkle(30.8, 111.6, 2.8) + twinkle(99.2, 111.6, 2.8) +
+      '<circle cx="43.4" cy="40.4" r="1.15" fill="currentColor"/>' +
+      '<circle cx="86.6" cy="40.4" r="1.15" fill="currentColor"/>' +
+      // 主黑桃：实心 + 内雕轮廓
+      '<g transform="translate(65 79) scale(0.86) translate(-50 -49.5)">' +
+        '<path d="' + SPADE + '" fill="currentColor"/>' +
+        '<path d="' + SPADE + '" transform="translate(50 49.5) scale(0.8) translate(-50 -49.5)" fill="none" stroke="#fdfaf1" stroke-opacity="0.62" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '</g>' +
+      // 底部缎带结
+      '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' + bow + '</g>' +
+      '</svg>';
   }
 
   function createCardEl(item) {
@@ -307,7 +374,9 @@
       if (c.rank === 10) cls.push('is-ten');
       if (c.rank >= 6) cls.push('is-dense');
       btn.className = cls.join(' ');
-      const desc = SUIT_NAMES[c.suit] + ' ' + c.label + '，' + item.value.n +
+      const cinfo = c.rank >= 11 && window.CourtArt24 && window.CourtArt24.info
+        ? window.CourtArt24.info[c.suit + '-' + c.rank] : null;
+      const desc = SUIT_NAMES[c.suit] + ' ' + c.label + (cinfo ? ' ' + cinfo.name : '') + '，' + item.value.n +
         (c.value !== item.value.n ? '（按 ' + item.value.n + ' 计）' : '');
       btn.title = desc;
       btn.setAttribute('aria-label', desc);
@@ -321,7 +390,7 @@
           '</span>' +
           '<span class="face-classic" aria-hidden="true">' +
             '<span class="card-corner card-corner--tl"><span class="corner-rank">' + c.label + '</span><span class="corner-suit">' + c.glyph + '</span></span>' +
-            '<span class="card-center">' + centerHTML(c) + '</span>' +
+            '<span class="card-center' + (c.rank >= 11 ? ' card-center--court' : '') + '">' + centerHTML(c) + '</span>' +
             '<span class="card-corner card-corner--br"><span class="corner-rank">' + c.label + '</span><span class="corner-suit">' + c.glyph + '</span></span>' +
           '</span>' +
           '<span class="slot-badge" aria-hidden="true"></span>' +
@@ -331,6 +400,9 @@
 
     const text = E.formatValue(item.value);
     const expr = E.formatAst(item.ast);
+    const exprCompact = expr.replace(/\s+/g, '');
+    const exprLen = exprCompact.length;
+    const exprCls = exprLen <= 5 ? ' is-short' : exprLen <= 8 ? '' : exprLen <= 11 ? ' is-long' : ' is-xlong';
     const len = text.length;
     const sizeCls = len <= 2 ? 'val-xl' : len === 3 ? 'val-lg' : len === 4 ? 'val-md' : len === 5 ? 'val-sm' : len === 6 ? 'val-xs' : 'val-xxs';
     btn.className = 'pcard pcard--merged';
@@ -340,9 +412,8 @@
     btn.setAttribute('aria-pressed', 'false');
     btn.innerHTML =
       '<span class="pcard-in">' +
-        '<span class="merged-head"><span class="merged-tag">合成</span><span class="merged-dots" aria-hidden="true"><i></i><i></i><i></i></span></span>' +
         '<span class="merged-value ' + sizeCls + '">' + escapeHTML(text) + '</span>' +
-        '<span class="merged-expr">' + escapeHTML(expr) + '</span>' +
+        '<span class="merged-expr' + exprCls + '">' + escapeHTML(exprCompact) + '</span>' +
         '<span class="slot-badge" aria-hidden="true"></span>' +
       '</span>';
     return btn;
@@ -698,11 +769,16 @@
     document.body.dataset.face = state.face === 'classic' ? 'classic' : 'minimal';
   }
 
+  /* 背景：浅色 / 深色 / 牌桌绿 */
+  function normalizeTheme(value) {
+    return value === 'dark' || value === 'green' ? value : 'light';
+  }
+
   function applyTheme() {
-    const theme = store.theme === 'light' ? 'light' : 'dark';
+    const theme = normalizeTheme(store.theme);
     document.body.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f8f4ef' : '#0d0f14');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f8f4ef' : (theme === 'green' ? '#12301f' : '#0d0f14'));
   }
 
   function previewPipsHTML() {
@@ -739,9 +815,10 @@
     '</div>' +
     '<div class="setting-group">' +
       '<div class="setting-label">背景</div>' +
-      '<div class="setting-pills" role="group" aria-label="背景">' +
+      '<div class="setting-pills setting-pills--3" role="group" aria-label="背景">' +
         '<button class="setting-pill" type="button" data-theme-choice="light" aria-pressed="true">浅色</button>' +
         '<button class="setting-pill" type="button" data-theme-choice="dark" aria-pressed="false">深色</button>' +
+        '<button class="setting-pill" type="button" data-theme-choice="green" aria-pressed="false">牌桌绿</button>' +
       '</div>' +
     '</div>' +
     '<div class="setting-group">' +
@@ -769,7 +846,7 @@
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     $$('[data-theme-choice]', els.modalContent).forEach(function (btn) {
-      const on = btn.dataset.themeChoice === (store.theme === 'light' ? 'light' : 'dark');
+      const on = btn.dataset.themeChoice === normalizeTheme(store.theme);
       btn.classList.toggle('is-active', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -826,8 +903,8 @@
     });
     $$('[data-theme-choice]', els.modalContent).forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const next = btn.dataset.themeChoice === 'light' ? 'light' : 'dark';
-        if (next === (store.theme === 'light' ? 'light' : 'dark')) return;
+        const next = normalizeTheme(btn.dataset.themeChoice);
+        if (next === normalizeTheme(store.theme)) return;
         SFX.unlock();
         SFX.play('click');
         store.theme = next;
@@ -940,8 +1017,8 @@
     const ctx = cv.ctx;
     const w = cv.w;
     const h = cv.h;
-    const light = store.theme === 'light';
-    const C = light ? {
+    const theme = normalizeTheme(store.theme);
+    const C = theme === 'light' ? {
       grid: 'rgba(25, 36, 56, 0.08)',
       axis: 'rgba(86, 98, 120, 0.95)',
       line: '#f04358',
@@ -949,6 +1026,14 @@
       dotStroke: 'rgba(231, 58, 79, 0.85)',
       lastFill: '#ff5262',
       lastStroke: '#ffd9dd'
+    } : theme === 'green' ? {
+      grid: 'rgba(255, 255, 255, 0.065)',
+      axis: 'rgba(178, 208, 192, 0.85)',
+      line: '#3fd79e',
+      dotFill: '#12241d',
+      dotStroke: 'rgba(120, 236, 190, 0.95)',
+      lastFill: '#3fd79e',
+      lastStroke: '#d6fff0'
     } : {
       grid: 'rgba(255, 255, 255, 0.06)',
       axis: 'rgba(143, 155, 176, 0.82)',
@@ -1231,7 +1316,9 @@
    * ============================================================= */
   function burstSparks(centerX, centerY) {
     if (prefersReduced()) return;
-    const palette = ['#ffd45e', '#ffeaa8', '#ff5262', '#ff99a3', '#ffb347', '#ffd9dd'];
+    const palette = store.theme === 'green'
+      ? ['#ffd45e', '#ffeaa8', '#3fd79e', '#9ff3d1', '#ffb347', '#d6fff0']
+      : ['#ffd45e', '#ffeaa8', '#ff5262', '#ff99a3', '#ffb347', '#ffd9dd'];
     const glyphs = ['♠', '♥', '♣', '♦'];
     const count = 22;
     for (let i = 0; i < count; i++) {
